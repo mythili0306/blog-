@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Advanced Blog</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      max-width: 800px;
+      margin: auto;
+      background: #f4f7f6; /* Light gray background */
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #4caf53; /* Green background for top bar */
+      color: white; /* White text */
+      padding: 10px 20px;
+      border-radius: 8px;
+    }
+
+    h1 {
+      color: #ffffff; /* White color for header */
+      font-size: 36px;
+    }
+
+    h2 {
+      color: #333333; /* Darker color for secondary headings */
+      font-size: 28px;
+      margin-bottom: 15px;
+    }
+
+    h3 {
+      color: #0066cc; /* Blue color for post titles */
+    }
+
+    .btn {
+      margin: 5px;
+      background: #0066cc; /* Blue button background */
+      color: white;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.3s ease;
+    }
+
+    .btn:hover {
+      background: #004d99; /* Darker blue on hover */
+    }
+
+    form {
+      display: flex;
+      flex-direction: column;
+    }
+
+    input, textarea {
+      margin: 10px 0;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 4px;
+      border: 1px solid #ccc;
+    }
+
+    input[type="file"] {
+      padding: 5px;
+      border: 1px solid #ccc;
+    }
+
+    #posts > div {
+      background: #ffffff; /* White background for each post */
+      padding: 15px;
+      border-radius: 8px;
+      margin: 10px 0;
+      box-shadow: 0 0 8px rgba(0,0,0,0.1);
+    }
+
+    img.post-image {
+      max-width: 100%;
+      height: auto;
+      margin-top: 10px;
+      border-radius: 8px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    /* New style for page headers */
+    .page-header {
+      background: #f4f7f6;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+
+    .page-header h2 {
+      color: #333;
+    }
+
+    /* Style for logout button */
+    #logoutBtn {
+      background: #d9534f; /* Red background for logout */
+    }
+
+    #logoutBtn:hover {
+      background: #c9302c; /* Darker red on hover */
+    }
+
+    /* Style for navigation bar buttons */
+    #nav .btn {
+      background: #28a745; /* Green for nav buttons */
+    }
+
+    #nav .btn:hover {
+      background: #218838; /* Darker green on hover */
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <h1>📚 My Enhanced Blog</h1>
+    <div>
+      <span id="userInfo"></span>
+      <button class="btn" onclick="logout()" id="logoutBtn" style="display:none;">Logout</button>
+    </div>
+  </div>
+
+  <div id="nav">
+    <button class="btn" onclick="showPage('home')">🏠 Home</button>
+    <button class="btn" onclick="showPage('login')">🔐 Login</button>
+    <button class="btn" onclick="showPage('register')">📝 Register</button>
+    <button class="btn" onclick="showPage('newPost')">➕ New Post</button>
+  </div>
+
+  <!-- Pages -->
+  <div id="homePage">
+    <h2>All Blog Posts</h2>
+    <div id="posts"></div>
+  </div>
+
+  <div id="loginPage" class="hidden">
+    <h2>Login</h2>
+    <form id="loginForm">
+      <input type="text" id="loginUsername" placeholder="Username" required>
+      <input type="password" id="loginPassword" placeholder="Password" required>
+      <button type="submit" class="btn">Login</button>
+    </form>
+  </div>
+
+  <div id="registerPage" class="hidden">
+    <h2>Register</h2>
+    <form id="registerForm">
+      <input type="text" id="regUsername" placeholder="Username" required>
+      <input type="password" id="regPassword" placeholder="Password" required>
+      <button type="submit" class="btn">Register</button>
+    </form>
+  </div>
+
+  <div id="newPostPage" class="hidden">
+    <h2>Write a New Post</h2>
+    <form id="postForm">
+      <input type="text" id="title" placeholder="Post Title" required>
+      <textarea id="content" placeholder="Write your post here..." required></textarea>
+      <input type="file" id="imageInput" accept="image/*">
+      <img id="imagePreview" class="post-image hidden" />
+      <button type="submit" class="btn">Publish</button>
+    </form>
+  </div>
+
+  <div id="postDetailPage" class="hidden">
+    <button class="btn" onclick="showPage('home')">← Back</button>
+    <div id="postDetail"></div>
+  </div>
+
+  <script>
+    let posts = JSON.parse(localStorage.getItem('blogPosts')) || [];
+
+    const user = JSON.parse(localStorage.getItem('loggedInUser'));
+    if (user) {
+      document.getElementById('userInfo').textContent = `👤 ${user.username}`;
+      document.getElementById('logoutBtn').style.display = 'inline-block';
+    }
+
+    function renderPosts() {
+      const postsContainer = document.getElementById('posts');
+      postsContainer.innerHTML = '';
+
+      if (posts.length === 0) {
+        postsContainer.innerHTML = '<p>No posts yet.</p>';
+      } else {
+        posts.slice().reverse().forEach(post => {
+          const div = document.createElement('div');
+          div.innerHTML = `
+            <h3><a href="#" onclick="viewPost(${post.id})">${post.title}</a></h3>
+            <p>${post.content.slice(0, 100)}...</p>
+            <p><small>By <strong>${post.author}</strong> on ${post.date}</small></p>
+            ${post.image ? `<img src="${post.image}" class="post-image"/>` : ''}
+          `;
+          postsContainer.appendChild(div);
+        });
+      }
+    }
+
+    renderPosts();
+
+    function logout() {
+      localStorage.removeItem('loggedInUser');
+      location.reload();
+    }
+
+    function showPage(page) {
+      const pages = ['homePage', 'loginPage', 'registerPage', 'newPostPage', 'postDetailPage'];
+      pages.forEach(p => document.getElementById(p).classList.add('hidden'));
+      document.getElementById(page + 'Page').classList.remove('hidden');
+    }
+
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const username = document.getElementById('regUsername').value;
+      const password = document.getElementById('regPassword').value;
+      let users = JSON.parse(localStorage.getItem('users')) || [];
+
+      if (users.find(u => u.username === username)) {
+        alert('Username already exists!');
+        return;
+      }
+
+      users.push({ username, password });
+      localStorage.setItem('users', JSON.stringify(users));
+      alert('Registered! Please log in.');
+      showPage('login');
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value;
+      const password = document.getElementById('loginPassword').value;
+      let users = JSON.parse(localStorage.getItem('users')) || [];
+
+      const user = users.find(u => u.username === username && u.password === password);
+      if (user) {
+        localStorage.setItem('loggedInUser', JSON.stringify(user));
+        alert('Login successful!');
+        location.reload();
+      } else {
+        alert('Invalid credentials');
+      }
+    });
+
+    // Image Preview
+    const imageInput = document.getElementById('imageInput');
+    const imagePreview = document.getElementById('imagePreview');
+    let imageData = "";
+
+    imageInput.addEventListener('change', function () {
+      const file = this.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          imageData = e.target.result;
+          imagePreview.src = imageData;
+          imagePreview.classList.remove('hidden');
+        }
+        reader.readAsDataURL(file);
+      }
+    });
+
+    // New Post
+    document.getElementById('postForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const user = JSON.parse(localStorage.getItem('loggedInUser'));
+      if (!user) {
+        alert('Please login to post.');
+        showPage('login');
+        return;
+      }
+
+      const title = document.getElementById('title').value;
+      const content = document.getElementById('content').value;
+
+      const post = {
+        id: Date.now(),
+        title,
+        content,
+        image: imageData,
+        author: user.username,
+        date: new Date().toLocaleString()
+      };
+
+      posts.push(post);
+      localStorage.setItem('blogPosts', JSON.stringify(posts));
+      alert('Post published!');
+      document.getElementById('postForm').reset();
+      imagePreview.classList.add('hidden');
+      imageData = "";
+      showPage('home');
+      renderPosts();
+    });
+
+    function viewPost(id) {
+      const post = posts.find(p => p.id === id);
+      if (post) {
+        document.getElementById('postDetail').innerHTML = `
+          <h2>${post.title}</h2>
+          <p>${post.content}</p>
+          ${post.image ? `<img src="${post.image}" class="post-image"/>` : ''}
+          <p><small>By <strong>${post.author}</strong> on ${post.date}</small></p>
+        `;
+        showPage('postDetail');
+      }
+    }
+
+    showPage('home');
+  </script>
+
+</body>
+</html>
+
+
+
+
+
+
